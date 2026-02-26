@@ -1,0 +1,244 @@
+{
+  "calculateInvoiceTotal": [
+    {
+      "id": "calc-01",
+      "description": "Monthly Fee + Activity Fee with 7% GST",
+      "input": {
+        "items": [
+          {
+            "id": "item-1",
+            "description": "Monthly Fee",
+            "quantity": 1,
+            "unitPrice": 500.0
+          },
+          {
+            "id": "item-2",
+            "description": "Activity Fee",
+            "quantity": 2,
+            "unitPrice": 25.5
+          }
+        ],
+        "taxRate": 0.07
+      },
+      "expected": {
+        "subtotal": 551.0,
+        "totalTax": 38.57,
+        "totalAmount": 589.57
+      }
+    },
+    {
+      "id": "calc-02",
+      "description": "taxRate = 0 → no tax",
+      "input": {
+        "items": [
+          {
+            "id": "item-1",
+            "description": "Tax-free Service",
+            "quantity": 1,
+            "unitPrice": 200.0
+          }
+        ],
+        "taxRate": 0
+      },
+      "expected": {
+        "subtotal": 200.0,
+        "totalTax": 0.0,
+        "totalAmount": 200.0
+      }
+    },
+    {
+      "id": "calc-err-01",
+      "description": "Error: empty items",
+      "input": {
+        "items": [],
+        "taxRate": 0.07
+      },
+      "expectedError": "items must not be empty"
+    },
+    {
+      "id": "calc-err-02",
+      "description": "Error: negative quantity",
+      "input": {
+        "items": [
+          {
+            "id": "item-1",
+            "description": "Bad Item",
+            "quantity": -1,
+            "unitPrice": 100
+          }
+        ],
+        "taxRate": 0.07
+      },
+      "expectedError": "quantity must not be negative"
+    },
+    {
+      "id": "calc-err-03",
+      "description": "Error: negative unitPrice",
+      "input": {
+        "items": [
+          {
+            "id": "item-1",
+            "description": "Bad Item",
+            "quantity": 1,
+            "unitPrice": -100
+          }
+        ],
+        "taxRate": 0.07
+      },
+      "expectedError": "unitPrice must not be negative"
+    },
+    {
+      "id": "calc-err-04",
+      "description": "Error: taxRate < 0",
+      "input": {
+        "items": [
+          {
+            "id": "item-1",
+            "description": "Item",
+            "quantity": 1,
+            "unitPrice": 100
+          }
+        ],
+        "taxRate": -0.1
+      },
+      "expectedError": "taxRate must not be negative"
+    },
+    {
+      "id": "calc-err-05",
+      "description": "Error: taxRate > 1",
+      "input": {
+        "items": [
+          {
+            "id": "item-1",
+            "description": "Item",
+            "quantity": 1,
+            "unitPrice": 100
+          }
+        ],
+        "taxRate": 1.5
+      },
+      "expectedError": "taxRate must not be greater than 1 (100%)"
+    }
+  ],
+
+  "processPayment": [
+    {
+      "id": "pay-01",
+      "description": "Partial payment → PARTIAL",
+      "input": {
+        "invoice": {
+          "id": "inv-001",
+          "invoiceNumber": "INV-001",
+          "totalAmount": 1000,
+          "totalTax": 0,
+          "outstandingAmount": 1000,
+          "status": "PENDING",
+          "items": []
+        },
+        "paymentAmount": 300,
+        "paymentMethod": "CASH"
+      },
+      "expected": {
+        "outstandingAmount": 700,
+        "status": "PARTIAL"
+      }
+    },
+    {
+      "id": "pay-02",
+      "description": "Overpayment → OVERPAID",
+      "input": {
+        "invoice": {
+          "id": "inv-001",
+          "invoiceNumber": "INV-001",
+          "totalAmount": 1000,
+          "totalTax": 0,
+          "outstandingAmount": 700,
+          "status": "PARTIAL",
+          "items": []
+        },
+        "paymentAmount": 750,
+        "paymentMethod": "BANK_TRANSFER"
+      },
+      "expected": {
+        "outstandingAmount": -50,
+        "status": "OVERPAID"
+      }
+    },
+    {
+      "id": "pay-err-01",
+      "description": "Error: paymentAmount <= 0",
+      "input": {
+        "invoice": {
+          "id": "inv-001",
+          "invoiceNumber": "INV-001",
+          "totalAmount": 100,
+          "totalTax": 0,
+          "outstandingAmount": 100,
+          "status": "PENDING",
+          "items": []
+        },
+        "paymentAmount": 0,
+        "paymentMethod": "CASH"
+      },
+      "expectedError": "paymentAmount must be greater than 0"
+    },
+    {
+      "id": "pay-err-02",
+      "description": "Error: invalid paymentMethod",
+      "input": {
+        "invoice": {
+          "id": "inv-001",
+          "invoiceNumber": "INV-001",
+          "totalAmount": 100,
+          "totalTax": 0,
+          "outstandingAmount": 100,
+          "status": "PENDING",
+          "items": []
+        },
+        "paymentAmount": 50,
+        "paymentMethod": "BITCOIN"
+      },
+      "expectedError": "Invalid paymentMethod"
+    }
+  ],
+
+  "generateReceipt": [
+    {
+      "id": "rec-01",
+      "description": "Partial payment",
+      "input": {
+        "paymentAmount": 400,
+        "paymentMethod": "CASH",
+        "invoiceTotalAmount": 1000
+      },
+      "expected": {
+        "totalPaid": 400,
+        "remainingBalance": 600
+      }
+    },
+    {
+      "id": "rec-02",
+      "description": "Overpayment",
+      "input": {
+        "paymentAmount": 600,
+        "paymentMethod": "CASH",
+        "invoiceTotalAmount": 500
+      },
+      "expected": {
+        "totalPaid": 600,
+        "remainingBalance": -100
+      }
+    },
+    {
+      "id": "rec-err-01",
+      "description": "Payment does not belong to invoice",
+      "input": {
+        "paymentInvoiceId": "inv-001",
+        "receiptInvoiceId": "inv-999",
+        "paymentAmount": 50,
+        "invoiceTotalAmount": 100
+      },
+      "expectedError": "Payment does not belong to this invoice"
+    }
+  ]
+}
